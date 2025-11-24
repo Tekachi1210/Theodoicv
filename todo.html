@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <title>Theo dõi công việc</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- Thư viện đọc Excel -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    body {
+      margin: 0;
+      padding: 16px;
+      background: #f5f5f5;
+    }
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 16px 20px 24px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    }
+    h1 {
+      margin: 0 0 4px;
+      font-size: 22px;
+    }
+    .subtitle {
+      margin: 0 0 16px;
+      font-size: 13px;
+      color: #666;
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+    .field {
+      flex: 1;
+      min-width: 150px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 13px;
+    }
+    label {
+      font-weight: 500;
+    }
+    input, select, textarea {
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      font-size: 13px;
+      width: 100%;
+    }
+    textarea {
+      resize: vertical;
+      min-height: 60px;
+    }
+    button {
+      border-radius: 6px;
+      border: none;
+      padding: 8px 12px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .btn-primary {
+      background: #2563eb;
+      color: white;
+    }
+    .btn-primary:hover {
+      background: #1d4ed8;
+    }
+    .btn-secondary {
+      background: #e5e7eb;
+      color: #111827;
+    }
+    .btn-secondary:hover {
+      background: #d1d5db;
+    }
+    .btn-danger {
+      background: #ef4444;
+      color: white;
+    }
+    .btn-danger:hover {
+      background: #dc2626;
+    }
+    .top-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin: 8px 0 12px;
+      flex-wrap: wrap;
+    }
+    .top-actions select {
+      max-width: 200px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 4px;
+      font-size: 12px;
+    }
+    th, td {
+      border: 1px solid #e5e7eb;
+      padding: 6px 8px;
+      vertical-align: top;
+      text-align: left;
+    }
+    th {
+      background: #f9fafb;
+      font-weight: 600;
+    }
+    tr:nth-child(even) td {
+      background: #f9fafb;
+    }
+    .tag {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 999px;
+      font-size: 11px;
+    }
+    .tag-prio-cao {
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+    .tag-prio-tb {
+      background: #fef3c7;
+      color: #92400e;
+    }
+    .tag-prio-thap {
+      background: #dcfce7;
+      color: #166534;
+    }
+    .tag-status-todo {
+      background: #e5e7eb;
+      color: #374151;
+    }
+    .tag-status-doing {
+      background: #dbeafe;
+      color: #1d4ed8;
+    }
+    .tag-status-done {
+      background: #dcfce7;
+      color: #15803d;
+    }
+    .time-text {
+      color: #6b7280;
+      font-size: 11px;
+      line-height: 1.3;
+    }
+    .no-data {
+      text-align: center;
+      padding: 16px;
+      color: #6b7280;
+      font-size: 13px;
+    }
+    @media (max-width: 768px) {
+      table {
+        font-size: 11px;
+      }
+      .hide-mobile {
+        display: none;
+      }
+    }
+    .import-box {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-top: 4px;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <h1>Theo dõi công việc</h1>
+  <p class="subtitle">
+    Dữ liệu lưu trên trình duyệt (localStorage). Có thể nhập nhanh từ Excel, deploy trên GitHub Pages.
+  </p>
+
+  <!-- Form thêm công việc -->
+  <div class="row">
+    <div class="field">
+      <label for="taskName">Tên công việc *</label>
+      <input id="taskName" placeholder="VD: Rà soát bản vẽ điện tầng 3" />
+    </div>
+    <div class="field">
+      <label for="assignee">Người phụ trách</label>
+      <input id="assignee" placeholder="VD: Datnt" />
+    </div>
+    <div class="field">
+      <label for="dueDate">Hạn hoàn thành</label>
+      <input id="dueDate" type="date" />
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="field">
+      <label for="priority">Độ ưu tiên</label>
+      <select id="priority">
+        <option value="cao">Cao</option>
+        <option value="trungbinh" selected>Trung bình</option>
+        <option value="thap">Thấp</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="status">Trạng thái</label>
+      <select id="status">
+        <option value="todo">Chưa làm</option>
+        <option value="doing">Đang làm</option>
+        <option value="done">Hoàn thành</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="note">Ghi chú</label>
+      <textarea id="note" placeholder="VD: Chờ BQLDA duyệt, thiếu data khu A..."></textarea>
+    </div>
+  </div>
+
+  <div style="margin: 4px 0 8px; display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+    <button class="btn-primary" id="addTaskBtn">+ Thêm công việc</button>
+
+    <!-- Import Excel -->
+    <div class="import-box">
+      <input type="file" id="excelFileInput" accept=".xlsx,.xls" />
+      <button class="btn-secondary" id="importExcelBtn">Import Excel</button>
+      <span style="font-size:12px; color:#6b7280;">
+        Cột Excel: Tên công việc | Người phụ trách | Hạn | Ưu tiên | Trạng thái | Ghi chú
+      </span>
+    </div>
+  </div>
+
+  <!-- Thanh lọc & tổng quan -->
+  <div class="top-actions">
+    <div>
+      <span id="summaryText" style="font-size: 13px; color:#374151;"></span>
+    </div>
+    <div style="display:flex; gap:8px; align-items:center;">
+      <label for="filterStatus" style="font-size:13px;">Lọc theo trạng thái:</label>
+      <select id="filterStatus">
+        <option value="all">Tất cả</option>
+        <option value="todo">Chưa làm</option>
+        <option value="doing">Đang làm</option>
+        <option value="done">Hoàn thành</option>
+      </select>
+      <button class="btn-danger" id="clearAllBtn">Xóa hết dữ liệu</button>
+    </div>
+  </div>
+
+  <!-- Bảng công việc -->
+  <div style="overflow-x:auto;">
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 22%;">Công việc</th>
+          <th style="width: 10%;">Người phụ trách</th>
+          <th style="width: 12%;">Hạn</th>
+          <th style="width: 10%;">Ưu tiên</th>
+          <th style="width: 10%;">Trạng thái</th>
+          <th class="hide-mobile" style="width: 20%;">Ghi chú</th>
+          <th style="width: 16%;">Thời gian</th>
+          <th style="width: 12%;">Thao tác</th>
+        </tr>
+      </thead>
+      <tbody id="taskTableBody">
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+  const STORAGE_KEY = "task-tracker-data-v1";
+
+  function loadTasks() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return [];
+      return JSON.parse(raw);
+    } catch (e) {
+      console.error("Lỗi đọc localStorage", e);
+      return [];
+    }
+  }
+
+  function saveTasks(tasks) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+    } catch (e) {
+      console.error("Lỗi lưu localStorage", e);
+      alert("Không lưu được dữ liệu (localStorage).");
+    }
+  }
+
+  function formatDateTime(dtStr) {
+    if (!dtStr) return "";
+    const d = new Date(dtStr);
+    if (isNaN(d.getTime())) return dtStr;
+    const dd = String(d.getDate()).padStart(2, "0");
+    const mm = String(d.getMonth() + 1).padStart(2, "0");
+    const yyyy = d.getFullYear();
+    const hh = String(d.getHours()).padStart(2, "0");
+    const mi = String(d.getMinutes()).padStart(2, "0");
+    return `${dd}/${mm}/${yyyy} ${hh}:${mi}`;
+  }
+
+  function getPriorityTag(priority) {
+    switch (priority) {
+      case "cao":
+        return '<span class="tag tag-prio-cao">Cao</span>';
+      case "trungbinh":
+        return '<span class="tag tag-prio-tb">Trung bình</span>';
+      case "thap":
+        return '<span class="tag tag-prio-thap">Thấp</span>';
+      default:
+        return "";
+    }
+  }
+
+  function getStatusTag(status) {
+    switch (status) {
+      case "todo":
+        return '<span class="tag tag-status-todo">Chưa làm</span>';
+      case "doing":
+        return '<span class="tag tag-status-doing">Đang làm</span>';
+      case "done":
+        return '<span class="tag tag-status-done">Hoàn thành</span>';
+      default:
+        return "";
+    }
+  }
+
+  function updateSummary(tasks) {
+    const total = tasks.length;
+    const todo = tasks.filter(t => t.status === "todo").length;
+    const doing = tasks.filter(t => t.status === "doing").length;
+    const done = tasks.filter(t => t.status === "done").length;
+    const summaryEl = document.getElementById("summaryText");
+    if (total === 0) {
+      summaryEl.textContent = "Chưa có công việc nào.";
+    } else {
+      summaryEl.textContent =
+        `Tổng: ${total} | Chưa làm: ${todo} | Đang làm: ${doing} | Hoàn thành: ${done}`;
+    }
+  }
+
+  function renderTable() {
+    const tbody = document.getElementById("taskTableBody");
+    const filterStatus = document.getElementById("filterStatus").value;
+    const tasks = loadTasks();
+
+    updateSummary(tasks);
+
+    tbody.innerHTML = "";
+    if (tasks.length === 0) {
+      const tr = document.createElement("tr");
+      const td = document.createElement("td");
+      td.colSpan = 8;
+      td.className = "no-data";
+      td.textContent = "Chưa có dữ liệu công việc.";
+      tr.appendChild(td);
+      tbody.appendChild(tr);
+      return;
+    }
+
+    tasks.forEach(task => {
+      if (filterStatus !== "all" && task.status !== filterStatus) return;
+
+      const tr = document.createElement("tr");
+
+      const tdName = document.createElement("td");
+      tdName.textContent = task.name || "";
+      tr.appendChild(tdName);
+
+      const tdAssignee = document.createElement("td");
+      tdAssignee.textContent = task.assignee || "";
+      tr.appendChild(tdAssignee);
+
+      const tdDue = document.createElement("td");
+      tdDue.textContent = task.dueDate || "";
+      tr.appendChild(tdDue);
+
+      const tdPrio = document.createElement("td");
+      tdPrio.innerHTML = getPriorityTag(task.priority);
+      tr.appendChild(tdPrio);
+
+      const tdStatus = document.createElement("td");
+      tdStatus.innerHTML = getStatusTag(task.status);
+      tr.appendChild(tdStatus);
+
+      const tdNote = document.createElement("td");
+      tdNote.className = "hide-mobile";
+      tdNote.textContent = task.note || "";
+      tr.appendChild(tdNote);
+
+      const tdTime = document.createElement("td");
+      tdTime.innerHTML =
+        `<div class="time-text">
+          Tạo: ${formatDateTime(task.createdAt)}<br/>
+          Sửa: ${formatDateTime(task.updatedAt)}
+        </div>`;
+      tr.appendChild(tdTime);
+
+      const tdActions = document.createElement("td");
+      const btnDoing = document.createElement("button");
+      btnDoing.textContent = "Đang làm";
+      btnDoing.className = "btn-secondary";
+      btnDoing.style.marginRight = "4px";
+      btnDoing.onclick = () => updateTaskStatus(task.id, "doing");
+
+      const btnDone = document.createElement("button");
+      btnDone.textContent = "Hoàn thành";
+      btnDone.className = "btn-primary";
+      btnDone.style.marginRight = "4px";
+      btnDone.onclick = () => updateTaskStatus(task.id, "done");
+
+      const btnDelete = document.createElement("button");
+      btnDelete.textContent = "Xóa";
+      btnDelete.className = "btn-danger";
+      btnDelete.onclick = () => deleteTask(task.id);
+
+      tdActions.appendChild(btnDoing);
+      tdActions.appendChild(btnDone);
+      tdActions.appendChild(btnDelete);
+      tr.appendChild(tdActions);
+
+      tbody.appendChild(tr);
+    });
+  }
+
+  function addTask() {
+    const nameEl = document.getElementById("taskName");
+    const assigneeEl = document.getElementById("assignee");
+    const dueDateEl = document.getElementById("dueDate");
+    const priorityEl = document.getElementById("priority");
+    const statusEl = document.getElementById("status");
+    const noteEl = document.getElementById("note");
+
+    const name = nameEl.value.trim();
+    if (!name) {
+      alert("Vui lòng nhập tên công việc.");
+      nameEl.focus();
+      return;
+    }
+
+    const now = new Date().toISOString();
+    const tasks = loadTasks();
+    const newTask = {
+      id: Date.now().toString(),
+      name,
+      assignee: assigneeEl.value.trim(),
+      dueDate: dueDateEl.value || "",
+      priority: priorityEl.value,
+      status: statusEl.value,
+      note: noteEl.value.trim(),
+      createdAt: now,
+      updatedAt: now
+    };
+    tasks.push(newTask);
+    saveTasks(tasks);
+
+    nameEl.value = "";
+    noteEl.value = "";
+    renderTable();
+  }
+
+  function updateTaskStatus(id, newStatus) {
+    const tasks = loadTasks();
+    const idx = tasks.findIndex(t => t.id === id);
+    if (idx === -1) return;
+    tasks[idx].status = newStatus;
+    tasks[idx].updatedAt = new Date().toISOString();
+    saveTasks(tasks);
+    renderTable();
+  }
+
+  function deleteTask(id) {
+    if (!confirm("Xóa công việc này?")) return;
+    const tasks = loadTasks().filter(t => t.id !== id);
+    saveTasks(tasks);
+    renderTable();
+  }
+
+  function clearAll() {
+    if (!confirm("Xóa toàn bộ danh sách công việc?")) return;
+    localStorage.removeItem(STORAGE_KEY);
+    renderTable();
+  }
+
+  // ====== HÀM PHỤ CHO IMPORT EXCEL ======
+  function normalizeText(str) {
+    return (str || "")
+      .toString()
+      .trim()
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/\s+/g, "");
+  }
+
+  function mapPriority(raw) {
+    const v = normalizeText(raw);
+    if (v.includes("cao") || v === "i") return "cao";
+    if (v.includes("trungbinh") || v.includes("tb") || v === "ii") return "trungbinh";
+    if (v.includes("thap") || v === "iii") return "thap";
+    return "trungbinh"; // default
+  }
+
+  function mapStatus(raw) {
+    const v = normalizeText(raw);
+    if (v.includes("danglam") || v.includes("dangthuchien") || v === "doing")
+      return "doing";
+    if (v.includes("hoanthanh") || v === "done")
+      return "done";
+    if (v.includes("chualam") || v.includes("chuathuchien") || v === "todo")
+      return "todo";
+    return "todo";
+  }
+
+  function formatExcelDate(value) {
+    // Nếu là số (serial date của Excel)
+    if (typeof value === "number" && window.XLSX && XLSX.SSF) {
+      const o = XLSX.SSF.parse_date_code(value);
+      if (o) {
+        const dd = String(o.d).padStart(2, "0");
+        const mm = String(o.m).padStart(2, "0");
+        const yyyy = o.y;
+        return `${dd}/${mm}/${yyyy}`;
+      }
+    }
+    // Nếu là string, trả luôn
+    return value ? value.toString() : "";
+  }
+
+  function importFromExcel() {
+    const input = document.getElementById("excelFileInput");
+    if (!input.files || input.files.length === 0) {
+      alert("Chọn file Excel trước đã anh.");
+      return;
+    }
+    const file = input.files[0];
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      try {
+        const data = new Uint8Array(e.target.result);
+        const workbook = XLSX.read(data, { type: "array" });
+        const firstSheetName = workbook.SheetNames[0];
+        const sheet = workbook.Sheets[firstSheetName];
+
+        // Lấy dữ liệu dạng mảng 2D: [[col1, col2, ...], [row2...]]
+        const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: true });
+        if (!rows || rows.length === 0) {
+          alert("File Excel không có dữ liệu.");
+          return;
+        }
+
+        const header = rows[0].map(h => normalizeText(h));
+
+        const idxName = header.findIndex(h =>
+          h.includes("tencongviec") || h.includes("noidungcongviec") || h === "congviec"
+        );
+        const idxAssignee = header.findIndex(h =>
+          h.includes("nguoiphutrach") || h.includes("phutrach") || h.includes("thuchien")
+        );
+        const idxDue = header.findIndex(h =>
+          h.includes("han") || h.includes("ngayketthuc") || h.includes("deadline")
+        );
+        const idxPrio = header.findIndex(h =>
+          h.includes("uutien") || h.includes("thutuuutien") || h.includes("priority")
+        );
+        const idxStatus = header.findIndex(h =>
+          h.includes("trangthai") || h.includes("tinhtrang") || h.includes("status")
+        );
+        const idxNote = header.findIndex(h =>
+          h.includes("ghichu") || h.includes("vuongmac") || h.includes("note")
+        );
+
+        if (idxName === -1) {
+          alert("Không tìm thấy cột 'Tên công việc' trong Excel.");
+          return;
+        }
+
+        const tasks = loadTasks();
+        const nowISO = new Date().toISOString();
+        let importedCount = 0;
+
+        for (let i = 1; i < rows.length; i++) {
+          const r = rows[i];
+          if (!r || r.length === 0) continue;
+          const nameRaw = r[idxName];
+          if (!nameRaw || nameRaw.toString().trim() === "") continue;
+
+          const name = nameRaw.toString().trim();
+          const assignee =
+            idxAssignee !== -1 && r[idxAssignee] ? r[idxAssignee].toString().trim() : "";
+          const dueDateVal = idxDue !== -1 ? r[idxDue] : "";
+          const dueDate = formatExcelDate(dueDateVal);
+          const priorityRaw = idxPrio !== -1 ? r[idxPrio] : "";
+          const statusRaw = idxStatus !== -1 ? r[idxStatus] : "";
+          const note =
+            idxNote !== -1 && r[idxNote] ? r[idxNote].toString().trim() : "";
+
+          const newTask = {
+            id: (Date.now().toString() + "_" + i),
+            name,
+            assignee,
+            dueDate,
+            priority: mapPriority(priorityRaw),
+            status: mapStatus(statusRaw),
+            note,
+            createdAt: nowISO,
+            updatedAt: nowISO
+          };
+          tasks.push(newTask);
+          importedCount++;
+        }
+
+        saveTasks(tasks);
+        renderTable();
+        alert("Đã import " + importedCount + " công việc từ Excel.");
+      } catch (err) {
+        console.error(err);
+        alert("Lỗi khi đọc file Excel. Anh kiểm tra lại định dạng file giúp em.");
+      }
+    };
+    reader.readAsArrayBuffer(file);
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    document.getElementById("addTaskBtn").addEventListener("click", addTask);
+    document.getElementById("filterStatus").addEventListener("change", renderTable);
+    document.getElementById("clearAllBtn").addEventListener("click", clearAll);
+    document.getElementById("importExcelBtn").addEventListener("click", importFromExcel);
+
+    // Enter trong ô "Tên công việc" sẽ thêm nhanh
+    document.getElementById("taskName").addEventListener("keydown", e => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        addTask();
+      }
+    });
+
+    renderTable();
+  });
+</script>
+</body>
+</html>
